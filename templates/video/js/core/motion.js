@@ -213,6 +213,10 @@ export function createFilm(root, { fps = 30, duration }) {
       }
       // make the timeline exactly as long as the film
       tl.set({}, {}, duration);
+      // Render frame 0 now. A new timeline already sits at 0 and GSAP skips seek(0)
+      // there, so until the playhead moved nothing set on frame 0 applied: every
+      // scene showed at once (the last on top), e.g. as the MP4's first frame.
+      tl.seek(s(1)).seek(0);
       events.sort((a, b) => a.frame - b.frame);
       return M;
     },
