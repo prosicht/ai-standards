@@ -77,6 +77,8 @@ Frames are the unit (`M.f(15)` → 0.5 s at 30 fps). `target` is a CSS selector 
 
 Eases: `land` (arrivals), `soft`, `snap` (fast arrival from oversize), `swing` (one small overshoot, at most once per film), `leave` (departures), `glide` (camera), `linear`; any GSAP ease string works too.
 
+Visibility nests: hiding a scene or wrapper (`cut`, `hide`, `exit`) hides everything inside it, and `show`/`enter` on a child never shows through a hidden parent. Cut the scene; do not hide its children one by one.
+
 ## 6. Seek Contract (the render depends on it)
 - Every frame must be a pure function of time: the player plays the timeline, the renderer jumps to frames in any order and in parallel.
 - NEVER use `setTimeout`, `setInterval`, `requestAnimationFrame`, `Date`, `Math.random()`, CSS `animation`/`transition` or `<video autoplay>` in the film. Every change goes through `M` (or `M.tl`).

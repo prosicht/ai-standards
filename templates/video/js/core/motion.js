@@ -191,11 +191,25 @@ export function createFilm(root, { fps = 30, duration }) {
 
     /** Turns the visibility tracks into sets; called once by app.js after build(M). */
     finalize() {
+      // "on" is `inherit`, not `visible`: a visible child would show through a hidden
+      // parent (CSS lets it), so an element that entered inside a scene stayed on
+      // screen after the scene was cut away. With `inherit`, hiding a scene (or any
+      // wrapper) hides everything inside it; GSAP's autoAlpha does the same.
+      const state = (on) => (on ? 'inherit' : 'hidden');
       for (const [el, ops] of visibility) {
-        const ordered = ops.map((op, i) => ({ ...op, i })).sort((a, b) => a.frame - b.frame || a.i - b.i);
+        // One set per frame, the call authored last wins. Two sets on one frame (e.g.
+        // M.show('#s1', 0): hidden before, visible from frame 0) go wrong when the
+        // playhead lands on that frame going backwards, as play() does from the
+        // poster: GSAP re-renders them in reverse order, so the first one wins and
+        // stays until the next change.
+        const ordered = [...ops].sort((a, b) => a.frame - b.frame); // stable: authoring order within a frame
+        const at = new Map();
+        for (const op of ordered) at.set(op.frame, op.on);
+        const frames = [...at.keys()];
+        const start = frames.filter((frame) => frame <= 0).pop();
         // before its first "on" an element is hidden; before its first "off" it is visible
-        tl.set(el, { visibility: ordered[0].on ? 'hidden' : 'visible' }, 0);
-        for (const op of ordered) tl.set(el, { visibility: op.on ? 'visible' : 'hidden' }, s(op.frame));
+        tl.set(el, { visibility: state(start === undefined ? !ordered[0].on : at.get(start)) }, 0);
+        for (const frame of frames) if (frame > 0) tl.set(el, { visibility: state(at.get(frame)) }, s(frame));
       }
       // make the timeline exactly as long as the film
       tl.set({}, {}, duration);
